@@ -7,13 +7,13 @@ from decimal import Decimal
 from psycopg2.extras import Range
 import psycopg2
 
-PG = dict(host="localhost",       # <-- host          - IP или имя хоста сервера PostgreSQL
-          port=5432,              # <-- port          - порт сервера PostgreSQL
-          dbname="база",          # <-- dbname        - имя базы данных PostgreSQL
-          user="пользователь",    # <-- user          - имя пользователя PostgreSQL
-          password="пароль")      # <-- password      - пароль пользователя PostgreSQL
-SCHEMA = "схема"                  # <-- SCHEMA        - имя схемы, где лежат таблицы в базе данных PostgreSQL
-SQLITE_PATH = "out.db"            # <-- SQLITE_PATH   - имя файла базы SQLite куда копируются данные
+PG = dict(host="localhost",         # <-- host          - IP или имя хоста сервера PostgreSQL
+          port=5432,                # <-- port          - порт сервера PostgreSQL
+          dbname="dbname",          # <-- dbname        - имя базы данных PostgreSQL
+          user="user",              # <-- user          - имя пользователя PostgreSQL
+          password="password")      # <-- password      - пароль пользователя PostgreSQL
+SCHEMA = "SCHEMA"                   # <-- SCHEMA        - имя схемы, где лежат таблицы в базе данных PostgreSQL
+SQLITE_PATH = "SQLITE.db"           # <-- SQLITE_PATH   - имя файла базы SQLite куда копируются данные
 BATCH = 2000
 
 TYPE_MAP = {
@@ -37,6 +37,8 @@ def pg_type_to_sqlite(t):
     return "TEXT"
 
 def convert(value):
+    if value is None:
+        return None
     if isinstance(value, bool):
         return int(value)
     if isinstance(value, Decimal):
@@ -59,12 +61,15 @@ def convert(value):
 
 def get_tables(cur):
     cur.execute("""
-        SELECT table_name FROM information_schema.tables
-        WHERE table_schema = %s AND table_type = 'BASE TABLE'
-        ORDER BY table_name
+        SELECT c.relname
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = %s
+          AND c.relkind IN ('r', 'p')   -- обычные таблицы + секционированные родители
+          AND NOT c.relispartition      -- сами секции не создаём
+        ORDER BY c.relname
     """, (SCHEMA,))
     return [r[0] for r in cur.fetchall()]
-
 def get_columns(cur, table):
     cur.execute("""
         SELECT column_name, data_type, is_nullable
