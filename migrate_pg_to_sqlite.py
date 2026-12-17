@@ -4,6 +4,7 @@ import sqlite3
 from datetime import date, datetime, time
 from decimal import Decimal
 
+from psycopg2.extras import Range
 import psycopg2
 
 PG = dict(host="localhost", port=5432,
@@ -36,11 +37,14 @@ def convert(value):
         return float(value)
     if isinstance(value, (datetime, date, time)):
         return value.isoformat()
+    if isinstance(value, Range):
+        return str(value)          # "[2026-08-01 12:00:00+03, ...)" — обычный текст
     if isinstance(value, memoryview):
         return bytes(value)
     if isinstance(value, (dict, list)):
         return json.dumps(value, ensure_ascii=False, default=str)
     return value
+
 
 def get_tables(cur):
     cur.execute("""
