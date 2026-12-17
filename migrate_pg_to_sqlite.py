@@ -7,10 +7,13 @@ from decimal import Decimal
 from psycopg2.extras import Range
 import psycopg2
 
-PG = dict(host="localhost", port=5432,
-          dbname="demo", user="postgres", password="postgresql")
-SCHEMA = "bookings"          # <-- имя схемы, где лежат таблицы
-SQLITE_PATH = "out.db"
+PG = dict(host="localhost",				# <-- host 			- IP или имя хоста сервера PostgreSQL
+          port=5432,					# <-- port 			- порт сервера PostgreSQL
+          dbname="база",				# <-- dbname		- имя базы данных PostgreSQL
+          user="пользователь",			# <-- user			- имя пользователя PostgreSQL
+          password="пароль")			# <-- password		- пароль пользователя PostgreSQL
+SCHEMA = "bookings"						# <-- SCHEMA		- имя схемы, где лежат таблицы
+SQLITE_PATH = "out.db"					# <-- SQLITE_PATH	- имя файла базы SQLite куда переносятся данные
 BATCH = 2000
 
 TYPE_MAP = {
